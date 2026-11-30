@@ -526,6 +526,13 @@
           <div class="af-label">Options</div>
           <div class="af-opts">
             <label><input type="checkbox" id="afOverwrite"> Overwrite hours already entered on those days</label>
+            <label>Variation:
+              <select id="afVary" class="act-input" style="width:auto; display:inline-block;">
+                <option value="0">Even (only leftover half-hours vary)</option>
+                <option value="1" selected>Natural (shift ±0.5h between rows)</option>
+                <option value="2">More varied (shift ±0.5h to 1h)</option>
+              </select>
+            </label>
             <label>Hours per day:
               <select id="afTarget" class="act-input" style="width:auto; display:inline-block;" onchange="afRender()">
                 <option value="esa">From my attendance (Billable ESA)</option>
@@ -985,7 +992,9 @@ function afToggleDay(d) {
   afRender();
 }
 
-// Split `total` hours by weights in 0.5h steps; the parts always add up exactly.
+// Split `total` hours by weights in 0.5h steps. The parts always add up exactly.
+// Left-over half-hours are handed out at random (more likely to rows with a bigger share),
+// so days don't all look identical, while the average still matches the weights.
 function afSplit(total, weights) {
   const units = Math.round(total / 0.5);
   const sumW = weights.reduce((s, w) => s + w, 0);
@@ -993,11 +1002,35 @@ function afSplit(total, weights) {
   const raw = weights.map(w => units * w / sumW);
   const out = raw.map(Math.floor);
   let left = units - out.reduce((s, v) => s + v, 0);
-  raw.map((r, i) => ({ i, f: r - Math.floor(r), w: weights[i] }))
-     .filter(o => o.w > 0)
-     .sort((a, b) => b.f - a.f || a.i - b.i)
-     .forEach(o => { if (left > 0) { out[o.i]++; left--; } });
+  const pool = raw.map((r, i) => ({ i, f: r - Math.floor(r) + 1e-9, w: weights[i] })).filter(o => o.w > 0);
+  while (left > 0 && pool.length) {
+    const tot = pool.reduce((s, o) => s + o.f, 0);
+    let r = Math.random() * tot, k = 0;
+    for (; k < pool.length - 1; k++) { r -= pool[k].f; if (r <= 0) break; }
+    out[pool[k].i]++;
+    pool.splice(k, 1);          // each row can receive at most one extra half-hour
+    left--;
+  }
   return out.map(u => u * 0.5);
+}
+
+// Moves hours between rows of the same day so the entries look hand-filled.
+// Every shift takes from one row and gives to another, so the day total never changes.
+// A row never drops below 0.5h, and rows that were not ticked are never touched.
+function afVary(list, level) {
+  if (!level || list.length < 2) return list;
+  const shifts = level === 1 ? 1 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 2);
+  for (let n = 0; n < shifts; n++) {
+    const step = (level === 2 && Math.random() < 0.4) ? 1 : 0.5;
+    const donors = list.filter(r => r.hours - step >= 0.5);
+    if (!donors.length) break;
+    const from = donors[Math.floor(Math.random() * donors.length)];
+    const others = list.filter(r => r !== from);
+    const to = others[Math.floor(Math.random() * others.length)];
+    from.hours -= step;
+    to.hours += step;
+  }
+  return list;
 }
 
 // For one day: [{g, hours}] for the artifacts ticked that day.
@@ -1041,10 +1074,13 @@ function applyAutoFill() {
     if (!plan.length) return;
     if (!overwrite && afDayHasData(d)) { skipped++; return; }
     if (overwrite) activities.forEach(a => { delete a.hours[dk]; });
+    const rowList = [];
     plan.forEach(({ g, hours }) => {
       const perRow = afSplit(hours, g.rows.map(() => 1));   // share between Dev / Analysis / Testing rows
-      g.rows.forEach((ri, k) => { if (perRow[k] > 0) activities[ri].hours[dk] = String(perRow[k]); });
+      g.rows.forEach((ri, k) => { if (perRow[k] > 0) rowList.push({ ri, hours: perRow[k] }); });
     });
+    afVary(rowList, parseInt(document.getElementById('afVary').value, 10) || 0);
+    rowList.forEach(r => { activities[r.ri].hours[dk] = String(r.hours); });
     filled++;
   });
   render();
