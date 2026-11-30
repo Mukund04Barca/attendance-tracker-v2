@@ -605,16 +605,18 @@
                 <span style="font-weight: 600; color: var(--text-mid);">{{ cell.record.check_out|default:"—" }}</span>
               </div>
               
+              {% with tgt=cell.date|day_target %}{% with state=cell.record.hours|bar_state:tgt %}
               <div class="hours-pill" style="height: 3px; background: rgba(255,255,255,0.05); border-radius: 1.5px; overflow: hidden;">
-                <div class="hours-bar" data-pct="{{ cell.record.hours|percentage:9 }}" style="height: 100%; background: {% if cell.record.hours >= 9 %}var(--emerald){% elif cell.record.hours >= 7 %}#f59e0b{% else %}#ef4444{% endif %}; box-shadow: 0 0 8px {% if cell.record.hours >= 9 %}rgba(52,211,153,0.4){% elif cell.record.hours >= 7 %}rgba(245,158,11,0.4){% else %}rgba(239,68,68,0.4){% endif %};"></div>
+                <div class="hours-bar" data-pct="{{ cell.record.hours|percentage:tgt }}" style="height: 100%; background: {% if state == 'ok' %}var(--emerald){% elif state == 'warn' %}#f59e0b{% else %}#ef4444{% endif %}; box-shadow: 0 0 8px {% if state == 'ok' %}rgba(52,211,153,0.4){% elif state == 'warn' %}rgba(245,158,11,0.4){% else %}rgba(239,68,68,0.4){% endif %};"></div>
               </div>
               
               <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
                 <span style="font-size: 0.6rem; color: var(--text-dim);">{{ cell.record.hours_display }}</span>
-                {% if cell.record.hours >= 9 %}
+                {% if state == 'ok' %}
                   <span style="color: var(--emerald); font-size: 0.7rem;">✓</span>
                 {% endif %}
               </div>
+              {% endwith %}{% endwith %}
             {% endif %}
           </div>
         {% elif cell.is_current_month and not cell.is_holiday %}
