@@ -412,6 +412,40 @@
     }
   }
   /* Mobile: timesheet hidden, blocker shown instead — see .mobile-blocker CSS above */
+
+  /* ── Auto-Fill panel ── */
+  .af-toggle { margin-left:8px; }
+  .af-panel { display:none; margin:14px 0; padding:18px; border:1px solid var(--border-color); border-radius:14px; background:rgba(255,255,255,0.03); }
+  .af-panel.open { display:block; }
+  .af-title { font-weight:800; color:white; font-size:0.95rem; }
+  .af-sub { font-size:0.72rem; color:#64748B; margin:2px 0 14px; }
+  .af-grid { display:grid; grid-template-columns:1.4fr 1fr; gap:22px; }
+  .af-label { font-size:0.65rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#94A3B8; margin-bottom:8px; }
+  .af-art { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--border-color); border-radius:10px; margin-bottom:6px; color:#E2E8F0; font-size:0.8rem; }
+  .af-art .af-name { flex:1; min-width:0; }
+  .af-art .af-name small { display:block; color:#64748B; font-size:0.68rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .af-art input[type=number] { width:58px; background:rgba(0,0,0,0.3); border:1px solid var(--border-color); color:white; border-radius:6px; padding:4px; text-align:center; }
+  .af-days { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .af-day { display:flex; align-items:center; gap:4px; padding:4px 8px; border:1px solid var(--border-color); border-radius:8px; font-size:0.75rem; color:#CBD5E1; cursor:pointer; }
+  .af-day.off { opacity:.35; }
+  .af-opts { font-size:0.75rem; color:#CBD5E1; display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+  .af-preview { font-size:0.75rem; color:#94A3B8; margin-bottom:12px; min-height:1.2em; }
+  .af-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .af-mini { font-size:0.7rem; background:none; border:none; color:#60A5FA; cursor:pointer; padding:0 4px; }
+  .af-tbl-wrap { overflow-x:auto; margin-bottom:14px; }
+  .af-tbl { border-collapse:separate; border-spacing:0; font-size:0.78rem; color:#E2E8F0; }
+  .af-tbl th, .af-tbl td { padding:6px 8px; text-align:center; border-bottom:1px solid var(--border-color); }
+  .af-tbl th { font-size:0.68rem; color:#94A3B8; font-weight:800; cursor:pointer; user-select:none; white-space:nowrap; }
+  .af-tbl th.off { opacity:.35; cursor:default; }
+  .af-tbl td.af-nm { text-align:left; min-width:210px; max-width:300px; }
+  .af-tbl td.af-nm small { display:block; color:#64748B; font-size:0.66rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .af-tbl td.af-nm b { cursor:pointer; }
+  .af-tbl input[type=number] { width:56px; background:rgba(0,0,0,0.3); border:1px solid var(--border-color); color:white; border-radius:6px; padding:4px; text-align:center; }
+  .af-tbl input[type=checkbox] { width:16px; height:16px; cursor:pointer; }
+  .af-tbl td.off { background:rgba(255,255,255,0.03); }
+  .af-hint { font-size:0.7rem; color:#64748B; margin:-6px 0 12px; }
+  .af-bottom { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media (max-width: 900px) { .af-bottom { grid-template-columns:1fr; } }
 </style>
 {% endblock %}
 
@@ -473,6 +507,42 @@
         </table>
       </div>
       <div class="mobile-day-view" id="mobileView"></div>
+    </div>
+
+    <div class="row-actions">
+      <button type="button" class="quick-add-btn af-toggle" onclick="toggleAutoFill()">⚡ Auto-Fill Hours</button>
+    </div>
+
+    <div class="af-panel" id="afPanel">
+      <div class="af-title">Auto-Fill Hours</div>
+      <div class="af-sub">Pick a week and tick which artifacts you worked on each day. Each day's hours are split between the artifacts ticked for that day.</div>
+      <div class="af-label">Week
+        <select id="afWeekSel" class="act-input" style="width:auto; display:inline-block; margin-left:6px;" onchange="afChangeWeek(this.value)"></select>
+      </div>
+      <div class="af-tbl-wrap"><table class="af-tbl" id="afTable"></table></div>
+      <div class="af-hint">Tip: click an artifact name to tick/untick its whole row, or a day header to tick/untick the whole column. Leave % blank for an even split; fill it to use a custom ratio on days those artifacts are ticked together.</div>
+      <div class="af-bottom">
+        <div>
+          <div class="af-label">Options</div>
+          <div class="af-opts">
+            <label><input type="checkbox" id="afOverwrite"> Overwrite hours already entered on those days</label>
+            <label>Hours per day:
+              <select id="afTarget" class="act-input" style="width:auto; display:inline-block;" onchange="afRender()">
+                <option value="esa">From my attendance (Billable ESA)</option>
+                <option value="std">Standard (9h weekday / 6h Saturday)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div>
+          <div class="af-label">Result</div>
+          <div class="af-preview" id="afPreview"></div>
+          <div class="af-actions">
+            <button type="button" class="btn btn-primary" style="padding:8px 20px; border-radius:10px; font-weight:800;" onclick="applyAutoFill()">Apply to Week</button>
+            <button type="button" class="btn btn-outline-secondary" style="padding:8px 16px; border-radius:10px;" onclick="toggleAutoFill()">Close</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="row-actions">
@@ -803,6 +873,184 @@ function addNewActivity(type = 'Development') {
     hours: {}
   });
   render();
+}
+
+// ───────────── Auto-Fill (per-day artifact grid) ─────────────
+let afWeek = 0;
+let afGrid = {};   // weekIdx -> { artifactKey: { day: true/false } }
+let afPct  = {};   // weekIdx -> { artifactKey: percent or '' }  (optional custom ratio)
+
+function afKey(a) { return (a.id || '').trim() || (a.comment || '').trim() || ('row' + a.sr); }
+
+function afGroups() {
+  const g = {};
+  activities.forEach((a, i) => {
+    const k = afKey(a);
+    if (!g[k]) g[k] = { key: k, id: (a.id || '').trim(), comment: (a.comment || '').trim(), rows: [] };
+    g[k].rows.push(i);
+  });
+  return Object.values(g);
+}
+
+function afWeekDays() {
+  const weeks = getWeeks(currentYear, currentMonth);
+  return weeks[afWeek] || weeks[0];
+}
+
+function afDayTarget(d) {
+  if (isSunday(d, currentYear, currentMonth) || isHoliday(d)) return 0;
+  const dd = attMap[String(d)];
+  if (dd && dd.type === 'LEAVE') return 0;
+  const std = isSaturday(d, currentYear, currentMonth) ? 6 : 9;
+  const mode = document.getElementById('afTarget')?.value || 'esa';
+  if (mode === 'esa' && dd && dd.in && dd.in !== 'HOLIDAY') {
+    const h = Math.round(totalHours(dd) * 2) / 2;
+    if (h > 0) return h;
+  }
+  return std;
+}
+
+function afDayHasData(d) {
+  return activities.some(a => (parseFloat(a.hours[String(d)]) || 0) > 0);
+}
+
+function afEnsure() {
+  if (!afGrid[afWeek]) afGrid[afWeek] = {};
+  if (!afPct[afWeek]) afPct[afWeek] = {};
+  const days = afWeekDays();
+  afGroups().forEach(g => {
+    if (!afGrid[afWeek][g.key]) {
+      afGrid[afWeek][g.key] = {};
+      days.forEach(d => { afGrid[afWeek][g.key][d] = true; });   // default: every artifact on every working day (even split)
+    }
+    if (!(g.key in afPct[afWeek])) afPct[afWeek][g.key] = '';
+  });
+}
+
+function toggleAutoFill() {
+  const p = document.getElementById('afPanel');
+  p.classList.toggle('open');
+  if (p.classList.contains('open')) { afWeek = activeWeek; afRenderWeekSel(); afRender(); }
+}
+
+function afRenderWeekSel() {
+  const weeks = getWeeks(currentYear, currentMonth);
+  document.getElementById('afWeekSel').innerHTML = weeks.map((w, i) =>
+    `<option value="${i}" ${i === afWeek ? 'selected' : ''}>Week ${i + 1} (${w[0]}–${w[w.length - 1]})</option>`).join('');
+}
+
+function afChangeWeek(i) { afWeek = parseInt(i, 10) || 0; afRender(); }
+
+function afRender() {
+  afEnsure();
+  const groups = afGroups();
+  const days = afWeekDays();
+  const tbl = document.getElementById('afTable');
+  if (!groups.length) {
+    tbl.innerHTML = '<tr><td class="af-sub">Add an artifact row first (use the + buttons below) and fill in its Artifact ID.</td></tr>';
+    afPreview(); return;
+  }
+  let h = '<thead><tr><th style="text-align:left">Artifact</th>';
+  days.forEach(d => {
+    const off = afDayTarget(d) === 0;
+    h += `<th class="${off ? 'off' : ''}" ${off ? '' : `onclick="afToggleDay(${d})"`} title="${off ? 'No working hours' : afDayTarget(d) + 'h'}">${d}<br>${DAYS_WKD[new Date(currentYear, currentMonth, d).getDay()]}</th>`;
+  });
+  h += '<th>%</th></tr></thead><tbody>';
+  groups.forEach(g => {
+    const k = escAttr(g.key);
+    const kinds = g.rows.map(i => activities[i].sub || activities[i].category).join(' · ');
+    const title = g.id || g.comment || ('Row ' + (g.rows[0] + 1));
+    h += `<tr><td class="af-nm"><b data-k="${k}" onclick="afToggleRow(this.dataset.k)">${esc(title)}</b><small>${esc(g.id && g.comment ? g.comment + ' — ' : '')}${esc(kinds)}</small></td>`;
+    days.forEach(d => {
+      const off = afDayTarget(d) === 0;
+      h += `<td class="${off ? 'off' : ''}"><input type="checkbox" data-k="${k}" ${off ? 'disabled' : ''} ${(!off && afGrid[afWeek][g.key][d]) ? 'checked' : ''} onchange="afGrid[afWeek][this.dataset.k][${d}]=this.checked; afPreview()"></td>`;
+    });
+    h += `<td><input type="number" min="0" max="100" step="5" placeholder="even" data-k="${k}" value="${escAttr(afPct[afWeek][g.key])}" onchange="afPct[afWeek][this.dataset.k]=this.value===''?'':Math.max(0,Math.min(100,parseFloat(this.value)||0)); afPreview()"></td></tr>`;
+  });
+  tbl.innerHTML = h + '</tbody>';
+  afPreview();
+}
+
+function afToggleRow(k) {
+  const days = afWeekDays().filter(d => afDayTarget(d) > 0);
+  const all = days.every(d => afGrid[afWeek][k][d]);
+  days.forEach(d => { afGrid[afWeek][k][d] = !all; });
+  afRender();
+}
+
+function afToggleDay(d) {
+  const groups = afGroups();
+  const all = groups.every(g => afGrid[afWeek][g.key][d]);
+  groups.forEach(g => { afGrid[afWeek][g.key][d] = !all; });
+  afRender();
+}
+
+// Split `total` hours by weights in 0.5h steps; the parts always add up exactly.
+function afSplit(total, weights) {
+  const units = Math.round(total / 0.5);
+  const sumW = weights.reduce((s, w) => s + w, 0);
+  if (!units || !sumW) return weights.map(() => 0);
+  const raw = weights.map(w => units * w / sumW);
+  const out = raw.map(Math.floor);
+  let left = units - out.reduce((s, v) => s + v, 0);
+  raw.map((r, i) => ({ i, f: r - Math.floor(r), w: weights[i] }))
+     .filter(o => o.w > 0)
+     .sort((a, b) => b.f - a.f || a.i - b.i)
+     .forEach(o => { if (left > 0) { out[o.i]++; left--; } });
+  return out.map(u => u * 0.5);
+}
+
+// For one day: [{g, hours}] for the artifacts ticked that day.
+function afDayPlan(d) {
+  const target = afDayTarget(d);
+  if (!target) return [];
+  const chosen = afGroups().filter(g => afGrid[afWeek]?.[g.key]?.[d]);
+  if (!chosen.length) return [];
+  const pcts = chosen.map(g => parseFloat(afPct[afWeek][g.key]) || 0);
+  const weights = pcts.every(p => p > 0) ? pcts : chosen.map(() => 1);   // blank/zero anywhere -> even split
+  const hrs = afSplit(target, weights);
+  return chosen.map((g, i) => ({ g, hours: hrs[i] }));
+}
+
+function afPreview() {
+  const el = document.getElementById('afPreview');
+  if (!el) return;
+  afEnsure();
+  const totals = {};
+  let days = 0, empty = 0;
+  afWeekDays().forEach(d => {
+    if (!afDayTarget(d)) return;
+    const plan = afDayPlan(d);
+    if (!plan.length) { empty++; return; }
+    days++;
+    plan.forEach(p => { totals[p.g.key] = (totals[p.g.key] || 0) + p.hours; });
+  });
+  const lines = afGroups().filter(g => totals[g.key]).map(g => `${g.id || g.comment || 'row'}: ${totals[g.key]}h`);
+  el.textContent = days
+    ? `${days} day(s) will be filled. Week total → ${lines.join(', ')}` + (empty ? `. ${empty} day(s) have no artifact ticked and will be left blank.` : '')
+    : 'Tick at least one artifact on at least one working day.';
+}
+
+function applyAutoFill() {
+  afEnsure();
+  const overwrite = document.getElementById('afOverwrite').checked;
+  let filled = 0, skipped = 0;
+  afWeekDays().forEach(d => {
+    const dk = String(d);
+    const plan = afDayPlan(d);
+    if (!plan.length) return;
+    if (!overwrite && afDayHasData(d)) { skipped++; return; }
+    if (overwrite) activities.forEach(a => { delete a.hours[dk]; });
+    plan.forEach(({ g, hours }) => {
+      const perRow = afSplit(hours, g.rows.map(() => 1));   // share between Dev / Analysis / Testing rows
+      g.rows.forEach((ri, k) => { if (perRow[k] > 0) activities[ri].hours[dk] = String(perRow[k]); });
+    });
+    filled++;
+  });
+  render();
+  afRender();
+  document.getElementById('afPreview').textContent =
+    `Filled ${filled} day(s)` + (skipped ? `, skipped ${skipped} that already had hours (tick "Overwrite" to replace them).` : '.');
 }
 
 function submitTimesheet() {
